@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crude Spike Monitor | The Refiners</title>
+<meta name="description" content="A monthly early-warning model for WTI crude oil price spikes, built for airline fuel hedging, with a hedging stress test across every oil shock since 2009.">
+<style>
+:root{
+  --bg:#f7f5f0;--panel:#ffffff;--ink:#1c1f24;--muted:#5d6470;--line:#e3dfd6;
+  --oil:#b8650f;--oil-soft:#f4e3cf;--navy:#1f3a5f;--navy-soft:#dfe7f1;
+  --good:#2f7d4f;--good-soft:#dcefe3;--bad:#b23a2e;--bad-soft:#f6dedb;--warn:#a87b06;--warn-soft:#f5ecd0;
+  --grid:#ebe7de;--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 24px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121417;--panel:#1a1d22;--ink:#eceae5;--muted:#a3a9b3;--line:#2c3038;
+  --oil:#e39a4c;--oil-soft:#3a2a1a;--navy:#8fb3e0;--navy-soft:#1f2b3b;
+  --good:#5cc187;--good-soft:#1b3326;--bad:#ec7a6d;--bad-soft:#3b211e;--warn:#e0b545;--warn-soft:#3a3118;
+  --grid:#262a31;--shadow:none;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--navy)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:54px;overflow-x:auto;scrollbar-width:none}
+nav.top .brand{font-weight:700;letter-spacing:.08em;font-size:13px;white-space:nowrap}
+nav.top .brand span{color:var(--oil)}
+nav.top a.l{color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap;padding:4px 0;border-bottom:2px solid transparent}
+nav.top a.l.on{color:var(--ink);border-color:var(--oil)}
+header.hero{padding:64px 0 36px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--oil);font-weight:700}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:10px 0 16px;letter-spacing:-.02em;font-weight:750}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:6px 0 12px;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 6px}
+.lede{font-size:19px;color:var(--muted);max-width:720px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.sub{color:var(--muted);max-width:720px;margin:0 0 26px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.big{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--muted)}
+.btn{display:inline-block;padding:11px 18px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;margin:6px 8px 0 0}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* outlook */
+.outlook{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:24px;align-items:center}
+@media(max-width:720px){.outlook{grid-template-columns:1fr}}
+.gauge text{font-variant-numeric:tabular-nums}
+.drv{display:grid;grid-template-columns:150px 1fr 54px;align-items:center;gap:10px;font-size:14px;margin:8px 0}
+.drv .bar{height:10px;background:var(--grid);border-radius:6px;position:relative}
+.drv .bar i{position:absolute;top:0;bottom:0;border-radius:6px;transition:width .8s ease,left .8s ease}
+.drv .bar:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:999px;text-transform:uppercase}
+.PASS{background:var(--good-soft);color:var(--good)}.CAUTION{background:var(--warn-soft);color:var(--warn)}.FAIL{background:var(--bad-soft);color:var(--bad)}
+/* charts */
+.chart{position:relative;width:100%}
+.chart .sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;min-width:700px}
+@media(max-width:720px){.chart .sc:after{content:"Swipe to see more →";display:block;font-size:12px;color:var(--muted);padding-top:4px}}
+.axis text{fill:var(--muted);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;opacity:0;transition:opacity .12s;white-space:nowrap;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ctrl{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin:0 0 14px}
+.ctrl label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.ctrl output{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:38px}
+input[type=range]{accent-color:var(--oil);width:170px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stat4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+@media(max-width:640px){.stat4{grid-template-columns:repeat(2,1fr)}}
+.stat4 div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat4 b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat4 span{font-size:12px;color:var(--muted)}
+/* strategy cards */
+.strat{border-top:4px solid var(--line)}
+.strat.model{border-top-color:var(--oil)}.strat.always{border-top-color:var(--navy)}.strat.never{border-top-color:var(--muted)}
+.strat dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:12px 0 0;font-size:14px}
+.strat dt{color:var(--muted)}.strat dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tblwrap{overflow-x:auto}
+.check{display:flex;gap:14px;align-items:flex-start}
+.check .pill{flex:none;margin-top:2px}
+.steps{counter-reset:s;display:grid;gap:14px}
+.steps .card{position:relative;padding-left:62px}
+.steps .card:before{counter-increment:s;content:counter(s);position:absolute;left:20px;top:18px;width:28px;height:28px;border-radius:50%;background:var(--oil-soft);color:var(--oil);font-weight:750;display:grid;place-items:center}
+.sig b{color:var(--oil)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}
+summary{cursor:pointer;font-weight:650}
+footer{padding:40px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+.tip .ev{white-space:normal;width:260px;margin-top:6px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--bg) 35%,transparent)}
+.eps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.ep{font:inherit;text-align:left;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--oil);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;transition:transform .15s,box-shadow .15s}
+.ep:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.ep.on{background:var(--oil-soft);border-color:var(--oil)}
+.ep .k{font-size:11px;text-transform:none;letter-spacing:0}
+.callout{background:var(--oil-soft);border-radius:12px;padding:16px 18px;margin-top:18px}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <div class="brand">THE <span>REFINERS</span></div>
+  <a class="l" href="#outlook">This month</a>
+  <a class="l" href="#why">Why it matters</a>
+  <a class="l" href="#track">Track record</a>
+  <a class="l" href="#hedge">Hedging stress test</a>
+  <a class="l" href="#checks">Robustness</a>
+  <a class="l" href="#how">How it works</a>
+  <a class="l" href="#use">Using it</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">Crude spike monitor · data through <span id="thru"></span></div>
+  <h1>An early warning for the month crude oil jumps</h1>
+  <p class="lede">Each month, this model estimates the chance that WTI crude rises 10% or more. It was built for one decision: when should an airline like Delta buy protection against a fuel price surge? We tested it on every oil shock since 2009, scoring each month with data it had never seen. It refreshes itself every month.</p>
+  <a class="btn" href="#outlook">See this month's reading</a><a class="btn alt" href="#hedge">Try the hedging simulator</a>
+</div></header>
+
+<section id="outlook"><div class="wrap reveal">
+  <div class="eyebrow">This month's reading</div>
+  <h2 id="oh"></h2>
+  <div class="outlook">
+    <div class="card"><div id="gauge"></div></div>
+    <div>
+      <p class="sub" id="osub" style="margin-bottom:14px"></p>
+      <div class="card">
+        <div class="k">What is moving the reading</div>
+        <p class="note" style="margin:4px 0 10px">Compared with a typical month. Bars to the right raise the risk; bars to the left lower it.</p>
+        <div id="drivers"></div>
+      </div>
+      <div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))" id="latest"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="why"><div class="wrap reveal">
+  <div class="eyebrow">Why it matters</div>
+  <h2>Fuel is a cost an airline cannot pass on overnight</h2>
+  <p class="sub">Tickets are sold weeks or months ahead, so when crude jumps, the airline absorbs it. Hedging locks in protection, but it costs money every month you hold it. A warning that says "this month, buy the protection" lets an airline pay for insurance when it is most likely to be needed.</p>
+  <div class="grid g4">
+    <div class="card"><div class="k">Delta's 2025 fuel burn</div><div class="big" data-count="4269" data-fmt="int">0</div><div class="note">million gallons</div></div>
+    <div class="card"><div class="k">2025 fuel expense</div><div class="big" data-count="9.8" data-fmt="usdb">0</div><div class="note">about 17% of operating expense</div></div>
+    <div class="card"><div class="k">Each $1 rise per barrel</div><div class="big" data-count="102" data-fmt="usdm">0</div><div class="note">extra crude cost per year</div></div>
+    <div class="card"><div class="k">One 10% spike from today</div><div class="big" id="spikecost">0</div><div class="note">extra cost in a single month, unhedged</div></div>
+  </div>
+  <div class="callout"><b>Why a warning beats a forecast here.</b> With options, a false alarm only costs the premium. A missed spike costs the full jump in price. So the model is tuned to catch spikes even if that means some false alarms, and the stress test below checks whether that trade pays off in dollars.</div>
+  <p class="note" style="margin-top:12px">Fuel figures: Delta Air Lines full-year 2025 results. Dollar estimates use crude prices and ignore the jet fuel premium over crude.</p>
+</div></section>
+
+<section id="track"><div class="wrap reveal">
+  <div class="eyebrow">Track record</div>
+  <h2>Every spike since 2007, and what caused it</h2>
+  <p class="sub">Crude prices since 2007, with every spike marked. From July 2009 on, each reading was made using only data available before that month. Spikes cluster, often on the way back up after a crash or when a war threatens supply. Hover or tap the chart for any month.</p>
+  <div class="card">
+    <div class="ctrl">
+      <label>Warning line <input type="range" id="th" min="0.25" max="0.65" step="0.05" value="0.45"><output id="thv">0.45</output></label>
+      <span class="note">Lower the line to catch more spikes; raise it for fewer false alarms.</span>
+    </div>
+    <div class="chart" id="pchart"></div>
+    <div class="legend"><span><i style="background:var(--good)"></i>Spike caught</span><span><i style="background:var(--bad)"></i>Spike missed</span><span><i style="background:var(--muted);opacity:.5"></i>False alarm</span><span><i style="background:var(--oil)"></i>WTI price</span><span><i style="background:var(--ink)"></i>Spike before the test period</span></div>
+    <div class="stat4" id="tstats"></div>
+  </div>
+  <h3 style="margin-top:28px">What was happening in the world</h3>
+  <p class="note" style="margin:0 0 12px">Each spike traces back to a supply shock, a policy move or a rebound from a crash. Tap an episode to highlight it on the chart; hover any spike for its story.</p>
+  <div class="eps" id="eps"></div>
+  <p class="note" style="margin-top:14px" id="headline"></p>
+</div></section>
+
+<section id="hedge"><div class="wrap reveal">
+  <div class="eyebrow">Hedging stress test</div>
+  <h2>Would it have protected an airline's fuel budget?</h2>
+  <p class="sub">We replayed every month since July 2009 as Delta's fuel desk. When the model warned, the airline bought one-month call options on crude for part of that month's fuel. Option prices come from the market's own volatility gauge (OVX) at the time, so calm months were cheap to insure and panicky months were expensive. We compared that with never hedging and with hedging every month.</p>
+  <div class="card">
+    <div class="ctrl">
+      <label>Share of fuel hedged <input type="range" id="hs" min="0.25" max="1" step="0.25" value="0.5"><output id="hsv">50%</output></label>
+      <label>Warning line <input type="range" id="hth" min="0.25" max="0.65" step="0.05" value="0.45"><output id="hthv">0.45</output></label>
+    </div>
+    <div class="seg" id="win"></div>
+    <div class="grid g3" style="margin-top:16px" id="strats"></div>
+    <h3 style="margin-top:22px">Running cost of protection</h3>
+    <p class="note" style="margin:0 0 6px">Premiums paid minus option payouts, added up month by month. Lower is better. Never hedging sits at zero but leaves every spike uncovered.</p>
+    <div class="chart" id="cchart"></div>
+    <div class="legend"><span><i style="background:var(--oil)"></i>Model-guided</span><span><i style="background:var(--navy)"></i>Hedge every month</span><span><i style="background:var(--bad)"></i>Spike month</span></div>
+  </div>
+
+  <h3 style="margin-top:30px">Stress windows <span class="pill" id="hov"></span></h3>
+  <p class="note" style="margin-top:0">Pass rule, set before running: in each window the model-guided hedge must cover at least half of the spike cost a 50% hedge could cover, and cost less than hedging every month. Pass = both, Caution = one, Fail = neither.</p>
+  <div class="card tblwrap"><table id="wtab"><thead><tr><th>Window</th><th>Result</th><th class="n">Spikes warned</th><th class="n">Spike cost covered</th><th class="n">Net cost, model</th><th class="n">Net cost, every month</th><th class="n">Worst month, unhedged → model</th></tr></thead><tbody></tbody></table></div>
+  <div class="callout" id="hsum"></div>
+</div></section>
+
+<section id="checks"><div class="wrap reveal">
+  <div class="eyebrow">Robustness checks</div>
+  <h2>We tried to break it</h2>
+  <p class="sub">Seven statistical tests, each with a pass rule written before it ran. Three passed and four came back Caution. None failed. The cautions are the honest limits of a model trained on a few dozen spikes.</p>
+  <p class="note" id="robdate" style="margin-top:-14px"></p>
+  <div class="grid g2" id="rob"></div>
+</div></section>
+
+<section id="how"><div class="wrap reveal">
+  <div class="eyebrow">How it works</div>
+  <h2>Four signals from last month</h2>
+  <p class="sub">The model reads four numbers from the month just ended and returns a probability between 0 and 100%. It is a weighted logistic regression, chosen because every part of it can be explained to a fuel desk.</p>
+  <div class="grid g2 sig">
+    <div class="card"><h3><b>Oil volatility (OVX)</b></h3><p class="note">The options market's expectation of how much oil will swing. The strongest signal: removing it hurts the model most.</p></div>
+    <div class="card"><h3><b>Last month's WTI move</b></h3><p class="note">Momentum. A rising month often leads into a spike month, especially during recoveries.</p></div>
+    <div class="card"><h3><b>Geopolitical Risk Index</b></h3><p class="note">A news-based measure of wars, threats and tensions from Caldara and Iacoviello. It adds context that prices alone miss: removing it makes the model rank months less well.</p></div>
+    <div class="card"><h3><b>Broad dollar index</b></h3><p class="note">Oil is priced in dollars, so a weaker dollar can lift prices. In our tests it adds the least, and it is the first candidate to drop.</p></div>
+  </div>
+  <details><summary>Model details</summary>
+    <p>A spike is a month where WTI's monthly average price is 10% or more above the month before (<span id="nspk"></span> spikes from July 2007 to <span id="thru2"></span>). Spike months count 8 times in training, because they are rare and missing one costs more than a false alarm. A probability of 0.45 or higher is a warning. Every score on this page comes from a walk-forward test: for each month, the model is refit using only earlier months, then makes its call.</p>
+  </details>
+  <details><summary>Hedging simulation details</summary>
+    <p>At the start of each month the airline may buy an at-the-money one-month call on WTI, struck at last month's average price, for a share of that month's fuel. The premium uses the Black-Scholes at-the-money approximation, 0.4 × volatility × √(1/12) × price, with last month's OVX as volatility. The payout is any rise above the strike. Volumes are Delta's 2025 burn of 4,269 million gallons, spread evenly across months, at 42 gallons per barrel. Real hedges use jet fuel, heating oil and longer contracts, and carry trading costs, so read the dollars as a scale, not a forecast.</p>
+  </details>
+</div></section>
+
+<section id="use"><div class="wrap reveal">
+  <div class="eyebrow">Using it</div>
+  <h2>How a fuel desk would use this</h2>
+  <div class="steps">
+    <div class="card"><h3>Check the reading at the start of each month</h3><p class="note">When the month's data is in, rerun the script. Below the line means no action. At or above it means review the hedge book.</p></div>
+    <div class="card"><h3>Treat a warning as a prompt, not a trade</h3><p class="note">About one warned month in six turned into a spike. The value comes from catching most spikes, not from being right every time.</p></div>
+    <div class="card"><h3>Size the hedge to your budget</h3><p class="note">Use the simulator to see how hedge size and the warning line change cost and protection. A lower line buys more protection at a higher premium.</p></div>
+    <div class="card"><h3>Know its blind spot</h3><p class="note">A jump that follows a calm month can slip past it. September 2026 rose 16% after a quiet August, and the model gave it only 37%.</p></div>
+  </div>
+</div></section>
+
+<section id="files"><div class="wrap reveal">
+  <div class="eyebrow">Data and code</div>
+  <h2>Run it yourself</h2>
+  <div class="grid g3">
+    <div class="card"><h3>R script</h3><p class="note">Pulls the data from FRED and the GPR index, builds the model and scores it.</p><a href="R/wti_spike_model.R">wti_spike_model.R</a></div>
+    <div class="card"><h3>Python</h3><p class="note">The model, the hedging stress test and the robustness checks.</p><a href="python/hedge_stress_test.py">hedge_stress_test.py</a> · <a href="python/stress_tests.py">stress_tests.py</a></div>
+    <div class="card"><h3>Data</h3><p class="note">Monthly dataset from 2006, plus every result shown here.</p><a href="data/wti_spike_dataset.csv">Dataset (CSV)</a> · <a href="data/hedge_stress_test.json">Hedge results</a> · <a href="outputs/ROBUSTNESS_AUDIT.md">Robustness audit</a></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <b>The Refiners</b> · Miles Feacher, with J'Lyn Bryant and Derrick Day · ITEC-620, Kogod School of Business, American University<br>
+  Sources: FRED, Federal Reserve Bank of St. Louis (WTISPLC, OVXCLS, DTWEXBGS); Caldara, D. and Iacoviello, M. (2022), Measuring Geopolitical Risk, American Economic Review 112(4); Delta Air Lines full-year 2025 results.<br>
+  MIT license. For education, not investment advice.
+</div></footer>
+
+<script>
+const D={"data_through":"2026-11","outlook":{"month":"2026-12","p":0.305},"latest":{"wti":89.38,"ret":-12.43,"ovx":52.76,"dxy":122.8,"gpr":104.6},"median":{"ovx":36.37,"gpr":77.2,"dxy":111.56},"contrib":{"ovx":0.967,"dxy":-0.044,"gpr":-0.561,"ret":-0.83},"n_rows":233,"n_spikes":26,"test":{"tp":5,"fn":1,"fp":17,"auc":0.8136},"hist":[["2007-07",74.18,9.93,0],["2007-08",72.39,-2.41,0],["2007-09",79.93,10.42,1],["2007-10",86.2,7.84,0],["2007-11",94.62,9.77,0],["2007-12",91.73,-3.05,0],["2008-01",92.95,1.33,0],["2008-02",95.35,2.58,0],["2008-03",105.56,10.71,1],["2008-04",112.57,6.64,0],["2008-05",125.39,11.39,1],["2008-06",133.93,6.81,0],["2008-07",133.44,-0.37,0],["2008-08",116.61,-12.61,0],["2008-09",103.9,-10.9,0],["2008-10",76.65,-26.23,0],["2008-11",57.44,-25.06,0],["2008-12",41.02,-28.59,0],["2009-01",41.74,1.76,0],["2009-02",39.16,-6.18,0],["2009-03",47.98,22.52,1],["2009-04",49.79,3.77,0],["2009-05",59.16,18.82,1],["2009-06",69.68,17.78,1],["2009-07",64.09,-8.02,0],["2009-08",71.06,10.88,1],["2009-09",69.46,-2.25,0],["2009-10",75.82,9.16,0],["2009-11",78.08,2.98,0],["2009-12",74.3,-4.84,0],["2010-01",78.22,5.28,0],["2010-02",76.42,-2.3,0],["2010-03",81.24,6.31,0],["2010-04",84.48,3.99,0],["2010-05",73.84,-12.59,0],["2010-06",75.35,2.04,0],["2010-07",76.37,1.35,0],["2010-08",76.82,0.59,0],["2010-09",75.31,-1.97,0],["2010-10",81.9,8.75,0],["2010-11",84.14,2.74,0],["2010-12",89.04,5.82,0],["2011-01",89.42,0.43,0],["2011-02",89.58,0.18,0],["2011-03",102.94,14.91,1],["2011-04",110.04,6.9,0],["2011-05",101.33,-7.92,0],["2011-06",96.29,-4.97,0],["2011-07",97.19,0.93,0],["2011-08",86.33,-11.17,0],["2011-09",85.61,-0.83,0],["2011-10",86.41,0.93,0],["2011-11",97.21,12.5,1],["2011-12",98.57,1.4,0],["2012-01",100.24,1.69,0],["2012-02",102.25,2.01,0],["2012-03",106.19,3.85,0],["2012-04",103.33,-2.69,0],["2012-05",94.7,-8.35,0],["2012-06",82.41,-12.98,0],["2012-07",87.93,6.7,0],["2012-08",94.16,7.09,0],["2012-09",94.72,0.59,0],["2012-10",89.57,-5.44,0],["2012-11",86.66,-3.25,0],["2012-12",88.25,1.83,0],["2013-01",94.69,7.3,0],["2013-02",95.32,0.67,0],["2013-03",93.05,-2.38,0],["2013-04",92.07,-1.05,0],["2013-05",94.8,2.97,0],["2013-06",95.8,1.05,0],["2013-07",104.61,9.2,0],["2013-08",106.57,1.87,0],["2013-09",106.29,-0.26,0],["2013-10",100.54,-5.41,0],["2013-11",93.86,-6.64,0],["2013-12",97.63,4.02,0],["2014-01",94.62,-3.08,0],["2014-02",100.82,6.55,0],["2014-03",100.8,-0.02,0],["2014-04",102.07,1.26,0],["2014-05",102.18,0.11,0],["2014-06",105.79,3.53,0],["2014-07",103.59,-2.08,0],["2014-08",96.54,-6.81,0],["2014-09",93.21,-3.45,0],["2014-10",84.4,-9.45,0],["2014-11",75.79,-10.2,0],["2014-12",59.29,-21.77,0],["2015-01",47.22,-20.36,0],["2015-02",50.58,7.12,0],["2015-03",47.82,-5.46,0],["2015-04",54.45,13.86,1],["2015-05",59.27,8.85,0],["2015-06",59.82,0.93,0],["2015-07",50.9,-14.91,0],["2015-08",42.87,-15.78,0],["2015-09",45.48,6.09,0],["2015-10",46.22,1.63,0],["2015-11",42.44,-8.18,0],["2015-12",37.19,-12.37,0],["2016-01",31.68,-14.82,0],["2016-02",30.32,-4.29,0],["2016-03",37.55,23.85,1],["2016-04",40.75,8.52,0],["2016-05",46.71,14.63,1],["2016-06",48.76,4.39,0],["2016-07",44.65,-8.43,0],["2016-08",44.72,0.16,0],["2016-09",45.18,1.03,0],["2016-10",49.78,10.18,1],["2016-11",45.66,-8.28,0],["2016-12",51.97,13.82,1],["2017-01",52.5,1.02,0],["2017-02",53.47,1.85,0],["2017-03",49.33,-7.74,0],["2017-04",51.06,3.51,0],["2017-05",48.48,-5.05,0],["2017-06",45.18,-6.81,0],["2017-07",46.63,3.21,0],["2017-08",48.04,3.02,0],["2017-09",49.82,3.71,0],["2017-10",51.58,3.53,0],["2017-11",56.64,9.81,0],["2017-12",57.88,2.19,0],["2018-01",63.7,10.06,1],["2018-02",62.23,-2.31,0],["2018-03",62.73,0.8,0],["2018-04",66.25,5.61,0],["2018-05",69.98,5.63,0],["2018-06",67.87,-3.02,0],["2018-07",70.98,4.58,0],["2018-08",68.06,-4.11,0],["2018-09",70.23,3.19,0],["2018-10",70.75,0.74,0],["2018-11",56.96,-19.49,0],["2018-12",49.52,-13.06,0],["2019-01",51.38,3.76,0],["2019-02",54.95,6.95,0],["2019-03",58.15,5.82,0],["2019-04",63.86,9.82,0],["2019-05",60.83,-4.74,0],["2019-06",54.66,-10.14,0],["2019-07",57.35,4.92,0],["2019-08",54.81,-4.43,0],["2019-09",56.95,3.9,0],["2019-10",53.96,-5.25,0],["2019-11",57.03,5.69,0],["2019-12",59.88,5.0,0],["2020-01",57.52,-3.94,0],["2020-02",50.54,-12.13,0],["2020-03",29.21,-42.2,0],["2020-04",16.55,-43.34,0],["2020-05",28.56,72.57,1],["2020-06",38.31,34.14,1],["2020-07",40.71,6.26,0],["2020-08",42.34,4.0,0],["2020-09",39.63,-6.4,0],["2020-10",39.4,-0.58,0],["2020-11",40.94,3.91,0],["2020-12",47.02,14.85,1],["2021-01",52.0,10.59,1],["2021-02",59.04,13.54,1],["2021-03",62.33,5.57,0],["2021-04",61.72,-0.98,0],["2021-05",65.17,5.59,0],["2021-06",71.38,9.53,0],["2021-07",72.49,1.56,0],["2021-08",67.73,-6.57,0],["2021-09",71.65,5.79,0],["2021-10",81.48,13.72,1],["2021-11",79.15,-2.86,0],["2021-12",71.71,-9.4,0],["2022-01",83.22,16.05,1],["2022-02",91.64,10.12,1],["2022-03",108.5,18.4,1],["2022-04",101.78,-6.19,0],["2022-05",109.55,7.63,0],["2022-06",114.84,4.83,0],["2022-07",101.62,-11.51,0],["2022-08",93.67,-7.82,0],["2022-09",84.26,-10.05,0],["2022-10",87.55,3.9,0],["2022-11",84.37,-3.63,0],["2022-12",76.44,-9.4,0],["2023-01",78.12,2.2,0],["2023-02",76.83,-1.65,0],["2023-03",73.28,-4.62,0],["2023-04",79.45,8.42,0],["2023-05",71.58,-9.91,0],["2023-06",70.25,-1.86,0],["2023-07",76.07,8.28,0],["2023-08",81.39,6.99,0],["2023-09",89.43,9.88,0],["2023-10",85.64,-4.24,0],["2023-11",77.69,-9.28,0],["2023-12",71.9,-7.45,0],["2024-01",74.15,3.13,0],["2024-02",77.25,4.18,0],["2024-03",81.28,5.22,0],["2024-04",85.35,5.01,0],["2024-05",80.02,-6.24,0],["2024-06",79.77,-0.31,0],["2024-07",81.8,2.54,0],["2024-08",76.68,-6.26,0],["2024-09",70.24,-8.4,0],["2024-10",71.99,2.49,0],["2024-11",69.95,-2.83,0],["2024-12",70.12,0.24,0],["2025-01",75.74,8.01,0],["2025-02",71.53,-5.56,0],["2025-03",68.24,-4.6,0],["2025-04",63.54,-6.89,0],["2025-05",62.17,-2.16,0],["2025-06",68.17,9.65,0],["2025-07",68.39,0.32,0],["2025-08",64.86,-5.16,0],["2025-09",63.96,-1.39,0],["2025-10",60.89,-4.8,0],["2025-11",60.06,-1.36,0],["2025-12",57.97,-3.48,0],["2026-01",60.04,3.57,0],["2026-02",64.51,7.45,0],["2026-03",91.38,41.65,1],["2026-04",100.32,9.78,0],["2026-05",102.13,1.8,0],["2026-06",84.81,-16.96,0],["2026-07",80.46,-5.13,0],["2026-08",83.9,4.28,0],["2026-09",97.31,15.98,1],["2026-10",102.07,4.89,0],["2026-11",89.38,-12.43,0]],"months":[["2009-07",64.09,-8.02,0,0.953,15.34,0.0,0.0],["2009-08",71.06,10.88,1,0.957,14.49,29.52,59.04],["2009-09",69.46,-2.25,0,0.994,15.89,0.0,0.0],["2009-10",75.82,9.16,0,0.782,14.94,26.94,53.87],["2009-11",78.08,2.98,0,0.401,15.45,9.57,19.14],["2009-12",74.3,-4.84,0,0.959,14.74,0.0,0.0],["2010-01",78.22,5.28,0,0.436,14.38,16.6,33.2],["2010-02",76.42,-2.3,0,0.844,12.48,0.0,0.0],["2010-03",81.24,6.31,0,0.931,13.26,20.41,40.83],["2010-04",84.48,3.99,0,0.984,12.69,13.72,27.44],["2010-05",73.84,-12.59,0,0.867,11.72,0.0,0.0],["2010-06",75.35,2.04,0,0.542,14.59,6.4,12.79],["2010-07",76.37,1.35,0,0.338,14.6,4.32,8.64],["2010-08",76.82,0.59,0,0.886,12.88,1.91,3.81],["2010-09",75.31,-1.97,0,0.732,12.46,0.0,0.0],["2010-10",81.9,8.75,0,0.838,11.68,27.91,55.82],["2010-11",84.14,2.74,0,0.832,12.97,9.49,18.97],["2010-12",89.04,5.82,0,0.492,12.86,20.75,41.5],["2011-01",89.42,0.43,0,0.56,12.58,1.61,3.22],["2011-02",89.58,0.18,0,0.644,12.63,0.68,1.36],["2011-03",102.94,14.91,1,0.531,14.77,56.58,113.16],["2011-04",110.04,6.9,0,0.207,20.06,30.07,60.14],["2011-05",101.33,-7.92,0,0.511,17.2,0.0,0.0],["2011-06",96.29,-4.97,0,0.21,18.66,0.0,0.0],["2011-07",97.19,0.93,0,0.411,16.01,3.81,7.62],["2011-08",86.33,-11.17,0,0.57,15.19,0.0,0.0],["2011-09",85.61,-0.83,0,0.347,20.04,0.0,0.0],["2011-10",86.41,0.93,0,0.438,20.13,3.39,6.78],["2011-11",97.21,12.5,1,0.565,20.5,45.74,91.48],["2011-12",98.57,1.4,0,0.663,21.67,5.76,11.52],["2012-01",100.24,1.69,0,0.56,18.99,7.07,14.15],["2012-02",102.25,2.01,0,0.706,17.01,8.51,17.03],["2012-03",106.19,3.85,0,0.513,16.51,16.69,33.37],["2012-04",103.33,-2.69,0,0.575,15.48,0.0,0.0],["2012-05",94.7,-8.35,0,0.473,14.13,0.0,0.0],["2012-06",82.41,-12.98,0,0.617,13.94,0.0,0.0],["2012-07",87.93,6.7,0,0.706,14.77,23.38,46.76],["2012-08",94.16,7.09,0,0.717,15.3,26.38,52.77],["2012-09",94.72,0.59,0,0.674,14.61,2.37,4.74],["2012-10",89.57,-5.44,0,0.682,15.69,0.0,0.0],["2012-11",86.66,-3.25,0,0.503,14.57,0.0,0.0],["2012-12",88.25,1.83,0,0.545,12.99,6.73,13.47],["2013-01",94.69,7.3,0,0.579,12.49,27.27,54.55],["2013-02",95.32,0.67,0,0.533,11.16,2.67,5.34],["2013-03",93.05,-2.38,0,0.448,10.91,0.0,0.0],["2013-04",92.07,-1.05,0,0.579,9.13,0.0,0.0],["2013-05",94.8,2.97,0,0.359,10.64,11.56,23.12],["2013-06",95.8,1.05,0,0.419,11.07,4.24,8.47],["2013-07",104.61,9.2,0,0.406,10.7,37.31,74.62],["2013-08",106.57,1.87,0,0.593,12.3,8.3,16.6],["2013-09",106.29,-0.26,0,0.382,12.51,0.0,0.0],["2013-10",100.54,-5.41,0,0.263,12.62,0.0,0.0],["2013-11",93.86,-6.64,0,0.317,10.63,0.0,0.0],["2013-12",97.63,4.02,0,0.255,9.17,15.97,31.93],["2014-01",94.62,-3.08,0,0.304,8.34,0.0,0.0],["2014-02",100.82,6.55,0,0.241,9.06,26.26,52.52],["2014-03",100.8,-0.02,0,0.361,9.39,0.0,0.0],["2014-04",102.07,1.26,0,0.162,9.87,5.38,10.76],["2014-05",102.18,0.11,0,0.219,9.39,0.47,0.93],["2014-06",105.79,3.53,0,0.199,8.33,15.29,30.58],["2014-07",103.59,-2.08,0,0.18,8.71,0.0,0.0],["2014-08",96.54,-6.81,0,0.079,8.55,0.0,0.0],["2014-09",93.21,-3.45,0,0.081,8.46,0.0,0.0],["2014-10",84.4,-9.45,0,0.077,8.95,0.0,0.0],["2014-11",75.79,-10.2,0,0.243,12.12,0.0,0.0],["2014-12",59.29,-21.77,0,0.269,12.29,0.0,0.0],["2015-01",47.22,-20.36,0,0.298,13.86,0.0,0.0],["2015-02",50.58,7.12,0,0.217,12.74,14.23,28.46],["2015-03",47.82,-5.46,0,0.523,14.3,0.0,0.0],["2015-04",54.45,13.86,1,0.22,12.05,28.08,56.16],["2015-05",59.27,8.85,0,0.726,11.39,20.41,40.83],["2015-06",59.82,0.93,0,0.561,9.91,2.33,4.66],["2015-07",50.9,-14.91,0,0.386,9.52,0.0,0.0],["2015-08",42.87,-15.78,0,0.277,9.49,0.0,0.0],["2015-09",45.48,6.09,0,0.352,9.21,11.05,22.11],["2015-10",46.22,1.63,0,0.613,11.03,3.13,6.27],["2015-11",42.44,-8.18,0,0.424,9.68,0.0,0.0],["2015-12",37.19,-12.37,0,0.257,9.14,0.0,0.0],["2016-01",31.68,-14.82,0,0.229,8.92,0.0,0.0],["2016-02",30.32,-4.29,0,0.452,9.44,0.0,0.0],["2016-03",37.55,23.85,1,0.692,10.05,30.62,61.24],["2016-04",40.75,8.52,0,0.744,8.96,13.55,27.1],["2016-05",46.71,14.63,1,0.537,9.2,25.24,50.48],["2016-06",48.76,4.39,0,0.708,9.45,8.68,17.36],["2016-07",44.65,-8.43,0,0.544,9.47,0.0,0.0],["2016-08",44.72,0.16,0,0.311,8.73,0.3,0.59],["2016-09",45.18,1.03,0,0.413,8.52,1.95,3.9],["2016-10",49.78,10.18,1,0.382,9.06,19.48,38.96],["2016-11",45.66,-8.28,0,0.617,8.78,0.0,0.0],["2016-12",51.97,13.82,1,0.568,10.33,26.72,53.45],["2017-01",52.5,1.02,0,0.665,8.24,2.24,4.49],["2017-02",53.47,1.85,0,0.492,8.03,4.11,8.22],["2017-03",49.33,-7.74,0,0.338,7.16,0.0,0.0],["2017-04",51.06,3.51,0,0.367,7.06,7.33,14.65],["2017-05",48.48,-5.05,0,0.348,6.98,0.0,0.0],["2017-06",45.18,-6.81,0,0.407,7.7,0.0,0.0],["2017-07",46.63,3.21,0,0.244,7.06,6.14,12.28],["2017-08",48.04,3.02,0,0.372,7.04,5.97,11.94],["2017-09",49.82,3.71,0,0.235,6.84,7.54,15.08],["2017-10",51.58,3.53,0,0.26,6.72,7.45,14.91],["2017-11",56.64,9.81,0,0.332,6.6,21.43,42.86],["2017-12",57.88,2.19,0,0.478,7.66,5.25,10.5],["2018-01",63.7,10.06,1,0.266,6.11,24.65,49.3],["2018-02",62.23,-2.31,0,0.529,7.16,0.0,0.0],["2018-03",62.73,0.8,0,0.561,8.12,2.12,4.24],["2018-04",66.25,5.61,0,0.398,7.98,14.91,29.82],["2018-05",69.98,5.63,0,0.453,8.98,15.8,31.59],["2018-06",67.87,-3.02,0,0.394,9.13,0.0,0.0],["2018-07",70.98,4.58,0,0.402,9.13,13.17,26.34],["2018-08",68.06,-4.11,0,0.525,9.41,0.0,0.0],["2018-09",70.23,3.19,0,0.371,8.42,9.19,18.38],["2018-10",70.75,0.74,0,0.623,9.12,2.2,4.4],["2018-11",56.96,-19.49,0,0.54,9.92,0.0,0.0],["2018-12",49.52,-13.06,0,0.684,12.62,0.0,0.0],["2019-01",51.38,3.76,0,0.678,11.83,7.88,15.75],["2019-02",54.95,6.95,0,0.669,10.41,15.12,30.24],["2019-03",58.15,5.82,0,0.485,8.61,13.55,27.1],["2019-04",63.86,9.82,0,0.465,8.09,24.18,48.37],["2019-05",60.83,-4.74,0,0.461,8.12,0.0,0.0],["2019-06",54.66,-10.14,0,0.359,9.66,0.0,0.0],["2019-07",57.35,4.92,0,0.467,11.11,11.39,22.78],["2019-08",54.81,-4.43,0,0.454,9.2,0.0,0.0],["2019-09",56.95,3.9,0,0.303,9.27,9.06,18.13],["2019-10",53.96,-5.25,0,0.518,10.52,0.0,0.0],["2019-11",57.03,5.69,0,0.416,9.95,13.0,26.0],["2019-12",59.88,5.0,0,0.457,9.24,12.07,24.14],["2020-01",57.52,-3.94,0,0.397,8.18,0.0,0.0],["2020-02",50.54,-12.13,0,0.24,9.29,0.0,0.0],["2020-03",29.21,-42.2,0,0.381,9.6,0.0,0.0],["2020-04",16.55,-43.34,0,0.988,18.03,0.0,0.0],["2020-05",28.56,72.57,1,0.997,13.24,50.86,101.73],["2020-06",38.31,34.14,1,0.997,12.25,41.29,82.58],["2020-07",40.71,6.26,0,0.949,11.95,10.16,20.33],["2020-08",42.34,4.0,0,0.602,9.22,6.9,13.81],["2020-09",39.63,-6.4,0,0.415,7.23,0.0,0.0],["2020-10",39.4,-0.58,0,0.438,8.47,0.0,0.0],["2020-11",40.94,3.91,0,0.559,9.41,6.52,13.04],["2020-12",47.02,14.85,1,0.6,9.97,25.75,51.5],["2021-01",52.0,10.59,1,0.631,9.16,21.09,42.18],["2021-02",59.04,13.54,1,0.61,9.6,29.82,59.63],["2021-03",62.33,5.57,0,0.725,10.7,13.93,27.87],["2021-04",61.72,-0.98,0,0.687,12.93,0.0,0.0],["2021-05",65.17,5.59,0,0.507,11.57,14.61,29.22],["2021-06",71.38,9.53,0,0.518,11.83,26.3,52.6],["2021-07",72.49,1.56,0,0.548,11.52,4.7,9.4],["2021-08",67.73,-6.57,0,0.567,13.37,0.0,0.0],["2021-09",71.65,5.79,0,0.41,12.65,16.6,33.2],["2021-10",81.48,13.72,1,0.472,11.92,41.63,83.26],["2021-11",79.15,-2.86,0,0.713,14.85,0.0,0.0],["2021-12",71.71,-9.4,0,0.556,15.89,0.0,0.0],["2022-01",83.22,16.05,1,0.529,17.57,48.75,97.49],["2022-02",91.64,10.12,1,0.659,16.83,35.66,71.32],["2022-03",108.5,18.4,1,0.602,20.94,71.4,142.81],["2022-04",101.78,-6.19,0,0.933,35.82,0.0,0.0],["2022-05",109.55,7.63,0,0.525,26.31,32.91,65.81],["2022-06",114.84,4.83,0,0.746,27.67,22.4,44.81],["2022-07",101.62,-11.51,0,0.637,26.4,0.0,0.0],["2022-08",93.67,-7.82,0,0.472,25.07,0.0,0.0],["2022-09",84.26,-10.05,0,0.405,22.37,0.0,0.0],["2022-10",87.55,3.9,0,0.414,20.78,13.93,27.87],["2022-11",84.37,-3.63,0,0.543,21.67,0.0,0.0],["2022-12",76.44,-9.4,0,0.465,19.2,0.0,0.0],["2023-01",78.12,2.2,0,0.35,16.4,7.12,14.23],["2023-02",76.83,-1.65,0,0.519,15.39,0.0,0.0],["2023-03",73.28,-4.62,0,0.326,13.93,0.0,0.0],["2023-04",79.45,8.42,0,0.375,15.14,26.13,52.26],["2023-05",71.58,-9.91,0,0.486,13.84,0.0,0.0],["2023-06",70.25,-1.86,0,0.262,12.99,0.0,0.0],["2023-07",76.07,8.28,0,0.279,12.19,24.65,49.3],["2023-08",81.39,6.99,0,0.383,11.75,22.53,45.06],["2023-09",89.43,9.88,0,0.403,11.21,34.05,68.1],["2023-10",85.64,-4.24,0,0.473,12.59,0.0,0.0],["2023-11",77.69,-9.28,0,0.171,17.02,0.0,0.0],["2023-12",71.9,-7.45,0,0.126,15.34,0.0,0.0],["2024-01",74.15,3.13,0,0.133,12.65,9.53,19.06],["2024-02",77.25,4.18,0,0.251,13.28,13.13,26.26],["2024-03",81.28,5.22,0,0.241,12.17,17.07,34.14],["2024-04",85.35,5.01,0,0.261,11.52,17.24,34.47],["2024-05",80.02,-6.24,0,0.212,12.68,0.0,0.0],["2024-06",79.77,-0.31,0,0.11,10.97,0.0,0.0],["2024-07",81.8,2.54,0,0.197,10.2,8.6,17.19],["2024-08",76.68,-6.26,0,0.29,10.55,0.0,0.0],["2024-09",70.24,-8.4,0,0.155,12.67,0.0,0.0],["2024-10",71.99,2.49,0,0.191,12.5,7.41,14.82],["2024-11",69.95,-2.83,0,0.533,16.84,0.0,0.0],["2024-12",70.12,0.24,0,0.269,13.14,0.72,1.44],["2025-01",75.74,8.01,0,0.138,10.75,23.8,47.6],["2025-02",71.53,-5.56,0,0.283,12.01,0.0,0.0],["2025-03",68.24,-4.6,0,0.154,11.1,0.0,0.0],["2025-04",63.54,-6.89,0,0.099,10.74,0.0,0.0],["2025-05",62.17,-2.16,0,0.215,13.74,0.0,0.0],["2025-06",68.17,9.65,0,0.159,12.4,25.41,50.82],["2025-07",68.39,0.32,0,0.234,15.45,0.93,1.86],["2025-08",64.86,-5.16,0,0.2,11.74,0.0,0.0],["2025-09",63.96,-1.39,0,0.101,10.74,0.0,0.0],["2025-10",60.89,-4.8,0,0.138,10.49,0.0,0.0],["2025-11",60.06,-1.36,0,0.088,10.83,0.0,0.0],["2025-12",57.97,-3.48,0,0.23,10.05,0.0,0.0],["2026-01",60.04,3.57,0,0.118,9.32,8.77,17.53],["2026-02",64.51,7.45,0,0.212,12.36,18.93,37.86],["2026-03",91.38,41.65,1,0.559,16.6,113.8,227.6],["2026-04",100.32,9.78,0,0.94,42.61,37.86,75.72],["2026-05",102.13,1.8,0,0.354,39.22,7.67,15.33],["2026-06",84.81,-16.96,0,0.39,35.4,0.0,0.0],["2026-07",80.46,-5.13,0,0.034,22.08,0.0,0.0],["2026-08",83.9,4.28,0,0.16,22.29,14.57,29.14],["2026-09",97.31,15.98,1,0.37,20.69,56.79,113.59],["2026-10",102.07,4.89,0,0.537,25.26,20.16,40.32],["2026-11",89.38,-12.43,0,0.34,26.13,0.0,0.0]],"windows":[{"name":"2009-11 recovery and Arab Spring","label":"2009 to 2011","start":"2009-07","end":"2011-12","status":"PASS","spikes":3,"spikes_warned":3,"cover_share_model":0.5,"net_model":50.1,"net_always":121.7,"premium_model":317.5,"premium_always":456.9,"worst_month_never":113.2,"worst_month_model":60.1},{"name":"2014-16 crash and rebound","label":"2014 to 2016","start":"2014-07","end":"2016-12","status":"PASS","spikes":5,"spikes_warned":3,"cover_share_model":0.317,"net_model":-8.4,"net_always":96.5,"premium_model":122.3,"premium_always":302.3,"worst_month_never":61.2,"worst_month_model":56.2},{"name":"2020 pandemic crash and rebound","label":"2020 to 2021","start":"2020-01","end":"2021-06","status":"PASS","spikes":5,"spikes_warned":5,"cover_share_model":0.5,"net_model":-97.4,"net_always":-54.6,"premium_model":149.9,"premium_always":192.6,"worst_month_never":101.7,"worst_month_model":50.9},{"name":"2022 Russia-Ukraine shock","label":"2022","start":"2022-01","end":"2022-12","status":"PASS","spikes":3,"spikes_warned":3,"cover_share_model":0.5,"net_model":26.4,"net_always":55.6,"premium_model":237.5,"premium_always":280.6,"worst_month_never":142.8,"worst_month_model":71.4},{"name":"2025 to now","label":"2025 to now","start":"2025-01","end":"2026-11","status":"PASS","spikes":2,"spikes_warned":1,"cover_share_model":0.334,"net_model":-87.4,"net_always":83.3,"premium_model":84.5,"premium_always":412.0,"worst_month_never":227.6,"worst_month_model":113.8}],"overall":{"status":"PASS","protects":true,"efficient":true,"months":209,"spikes":20,"warned":104,"spikes_warned":16,"spike_overrun":1647.0,"covered_model":694.5,"covered_always":823.5,"cover_share_model":0.422,"cover_share_always":0.5,"premium_model":1443.3,"premium_always":2722.5,"net_model":123.4,"net_always":627.9,"worst_month_never":227.6,"worst_month_model":113.8},"tests":{"1":"PASS","2":"CAUTION","3":"CAUTION","4":"CAUTION","5":"PASS","6":"CAUTION","7":"PASS"},"robust_through":"2026-11","events":[{"id":"boom","name":"2007\u201308 commodity boom","span":["2007-07","2008-07"],"sum":"A sliding dollar, Federal Reserve rate cuts during the credit crisis and strong demand from China and other emerging markets carried crude toward its July 2008 record near $147.","months":{"2007-09":"The Fed makes its first rate cut of the credit crisis and the dollar slides.","2008-03":"Bear Stearns collapses, investors crowd into commodities and oil tops $100.","2008-05":"Tight supply and emerging-market demand drive the final run toward record highs."}},{"id":"gfc","name":"2009 rebound from the financial crisis","span":["2009-02","2009-08"],"sum":"After crashing from $147 to the $30s, crude recovered as OPEC's record output cuts took hold, stimulus spending revived demand and China restocked.","months":{"2009-03":"OPEC's deep output cuts start to bite as markets look past the worst of the crisis.","2009-05":"Stimulus and Chinese buying lift demand expectations.","2009-06":"The recovery rally continues as recession fears ease.","2009-08":"Signs of economic recovery keep the rebound going."}},{"id":"arab","name":"2011 Arab Spring and Cushing relief","span":["2011-02","2011-11"],"sum":"Unrest across the Middle East and North Africa cut Libyan supply, and later in the year a pipeline plan eased the glut that had held WTI below other crudes.","months":{"2011-03":"Civil war in Libya halts most of its oil exports as protests spread across the region.","2011-11":"A plan to reverse the Seaway pipeline promises to drain the Cushing glut, lifting WTI, as tensions with Iran rise."}},{"id":"glut","name":"2015\u201316 recovery from the oil glut","span":["2015-03","2016-12"],"sum":"After the 2014 crash, crude rebounded in bursts as US drilling slowed, supply outages hit, and OPEC and Russia agreed to cut output for the first time in years.","months":{"2015-04":"Falling US rig counts signal that shale output may slow.","2016-03":"A rebound from February's 13-year low as Saudi Arabia, Russia and others discuss freezing output.","2016-05":"Wildfires near Fort McMurray cut Canadian oil sands output, and militant attacks hit Nigerian supply.","2016-10":"OPEC agrees in Algiers to its first output cut in eight years.","2016-12":"OPEC and Russia-led producers sign the first joint OPEC+ cut."}},{"id":"opec18","name":"2018 OPEC+ cuts drain the glut","span":["2017-12","2018-01"],"sum":"OPEC+ output cuts worked through surplus inventories while strong global growth lifted demand.","months":{"2018-01":"Inventories fall back toward normal as OPEC+ cuts and global growth tighten the market."}},{"id":"covid","name":"2020\u201321 pandemic rebound","span":["2020-05","2021-10"],"sum":"After demand collapsed in spring 2020 and WTI briefly went negative, record OPEC+ cuts, reopening economies, vaccines and a global energy crunch drove a long recovery.","months":{"2020-05":"After April's plunge below zero, OPEC+ starts a record cut of nearly 10 million barrels a day and lockdowns begin to ease.","2020-06":"Demand returns as economies reopen.","2020-12":"The first COVID-19 vaccines are approved, lifting demand hopes.","2021-01":"Saudi Arabia pledges an extra voluntary cut of 1 million barrels a day.","2021-02":"Winter Storm Uri freezes Texas oil fields.","2021-10":"A global energy crunch: gas shortages in Europe and Asia push buyers toward oil."}},{"id":"ukr","name":"2022 Russia-Ukraine war","span":["2022-01","2022-03"],"sum":"Russia's buildup and invasion of Ukraine, followed by sanctions and buyers turning away from Russian oil, threatened one of the world's largest exporters.","months":{"2022-01":"Russian troops mass on Ukraine's border while global inventories run low.","2022-02":"Russia invades Ukraine on February 24.","2022-03":"Sanctions and boycotts of Russian oil; WTI briefly tops $120."}},{"id":"iran","name":"2026 Iran war and the Strait of Hormuz","span":["2026-03","2026-09"],"sum":"US and Israeli strikes on Iran on February 28 led to the effective closure of the Strait of Hormuz, the route for about a fifth of world oil supply. Fighting flared again in September.","months":{"2026-03":"The Strait of Hormuz is effectively closed and energy sites are attacked; oil posts its biggest monthly gain on record.","2026-09":"US-Iran fighting resumes, with tanker attacks near Hormuz and Houthi strikes on Saudi energy sites. WTI tops $100 for the first time since May."}}],"delta":{"gallons_m":4269,"price_gal":2.3,"fuel_exp_m":9819,"share_opex":0.17}};
+const $=s=>document.querySelector(s), NS="http://www.w3.org/2000/svg";
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const mname=d=>{const [y,m]=d.split("-");return new Date(+y,+m-1,1).toLocaleString("en-US",{month:"short",year:"numeric"})};
+const mlong=d=>{const [y,m]=d.split("-");return new Date(+y,+m-1,1).toLocaleString("en-US",{month:"long",year:"numeric"})};
+const usdM=v=>(v<0?"−":"")+"$"+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0})+"M";
+const pct=v=>Math.round(v*100)+"%";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+$("#thru").textContent=mlong(D.data_through);
+
+/* ---------- outlook ---------- */
+const P=D.outlook.p, TH=0.45;
+const above=P>=TH, prevM=D.data_through;
+$("#oh").textContent=`${mlong(D.outlook.month)}: ${pct(P)} chance of a spike, ${above?"at or above":"below"} the warning line`;
+$("#osub").textContent=`The model reads ${mlong(prevM).split(" ")[0]}'s data and puts the chance of a 10%+ jump in ${mlong(D.outlook.month).split(" ")[0]} at ${pct(P)}. ${above?"That is at or above the 45% warning line, so it is time to review the hedge book.":"That is under the 45% warning line, so no hedge review is triggered."} For context, about one month in ${Math.round(D.n_rows/D.n_spikes)} since 2007 has been a spike.`;
+(function gauge(){
+  const w=300,h=180,cx=150,cy=160,r=120,svg=el("svg",{viewBox:`0 0 ${w} ${h}`,class:"gauge"});
+  const arc=(a0,a1,col,wd)=>{const p=a=>[cx+r*Math.cos(Math.PI*(1-a)),cy-r*Math.sin(Math.PI*(1-a))];const [x0,y0]=p(a0),[x1,y1]=p(a1);return el("path",{d:`M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}`,stroke:col,"stroke-width":wd,fill:"none","stroke-linecap":"butt"},svg)};
+  arc(0,TH,css("--good-soft"),22);arc(TH,1,css("--bad-soft"),22);
+  const val=arc(0,0.001,css("--oil"),22);
+  const a=Math.PI*(1-TH);el("line",{x1:cx+(r-16)*Math.cos(a),y1:cy-(r-16)*Math.sin(a),x2:cx+(r+16)*Math.cos(a),y2:cy-(r+16)*Math.sin(a),stroke:css("--ink"),"stroke-width":2},svg);
+  const lt=el("text",{x:cx+(r+22)*Math.cos(a),y:cy-(r+22)*Math.sin(a),"font-size":11,fill:css("--muted"),"text-anchor":"start"},svg);lt.textContent="warning 45%";
+  const t=el("text",{x:cx,y:cy-18,"text-anchor":"middle","font-size":46,"font-weight":750,fill:css("--ink")},svg);
+  const s=el("text",{x:cx,y:cy+4,"text-anchor":"middle","font-size":13,fill:css("--muted")},svg);s.textContent="chance of a 10%+ jump";
+  $("#gauge").appendChild(svg);
+  let start=null;const go=ts=>{if(!start)start=ts;const k=Math.min((ts-start)/1200,1),e=1-Math.pow(1-k,3),v=P*e;
+    const p=a=>[cx+r*Math.cos(Math.PI*(1-a)),cy-r*Math.sin(Math.PI*(1-a))];const [x0,y0]=p(0),[x1,y1]=p(Math.max(v,.001));
+    val.setAttribute("d",`M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}`);t.textContent=Math.round(v*100)+"%";if(k<1)requestAnimationFrame(go)};
+  onSeen($("#gauge"),()=>requestAnimationFrame(go));
+})();
+(function drivers(){
+  const lvl=(v,med,name)=>{const r=v/med;return `${name} at ${v.toFixed(0)}, ${r>1.25?"well above":r>1.08?"above":r<0.8?"well below":r<0.93?"below":"close to"} its usual level`};
+  const mon=mlong(D.data_through).split(" ")[0];
+  const rows=[["Oil volatility (OVX)",D.contrib.ovx,lvl(D.latest.ovx,D.median.ovx,"OVX")],["Last month's WTI move",D.contrib.ret,`WTI ${D.latest.ret<0?"fell":"rose"} ${Math.abs(D.latest.ret).toFixed(1)}% in ${mon}`],["Geopolitical risk",D.contrib.gpr,lvl(D.latest.gpr,D.median.gpr,"Geopolitical risk")],["Dollar index",D.contrib.dxy,lvl(D.latest.dxy,D.median.dxy,"The dollar index")]];
+  const up=rows.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1])[0], dn=rows.filter(r=>r[1]<0).sort((a,b)=>a[1]-b[1])[0];
+  const mx=1.2;$("#drivers").innerHTML=rows.map(([n,v,why])=>{const w=Math.min(Math.abs(v)/mx,1)*50;const col=v>0?"var(--bad)":"var(--good)";
+    return `<div class="drv" title="${why}"><span>${n}</span><div class="bar"><i data-w="${w}" data-l="${v>0?50:50-w}" style="left:50%;width:0;background:${col}"></i></div><span class="note" style="text-align:right">${v>0?"raises":"lowers"}</span></div>`}).join("")+`<p class="note" style="margin:8px 0 0">${[up,dn].filter(Boolean).map(r=>r[2]).join(". ")}.${up&&dn?" Those pull in opposite directions.":""}</p>`;
+  onSeen($("#drivers"),()=>document.querySelectorAll("#drivers i").forEach(i=>{i.style.width=i.dataset.w+"%";i.style.left=i.dataset.l+"%"}));
+})();
+$("#latest").innerHTML=[[`WTI, ${mname(D.data_through).split(" ")[0]} avg`,"$"+D.latest.wti.toFixed(2)],["Monthly change",(D.latest.ret>0?"+":"")+D.latest.ret.toFixed(1)+"%"],["Oil volatility",D.latest.ovx.toFixed(1)],["Geopolitical risk",D.latest.gpr.toFixed(0)]].map(([k,v])=>`<div class="card" style="padding:14px"><div class="k">${k}</div><div style="font-size:22px;font-weight:700">${v}</div></div>`).join("");
+
+/* ---------- why ---------- */
+const perBblMonth=D.delta.gallons_m/12/42; // $M per $1/bbl per month
+$("#spikecost").dataset.count=Math.round(D.latest.wti*0.10*perBblMonth);$("#spikecost").dataset.fmt="usdm";
+document.querySelectorAll("[data-count]").forEach(n=>onSeen(n,()=>{const end=+n.dataset.count,f=n.dataset.fmt;let s=null;
+  const fmt=v=>f==="int"?Math.round(v).toLocaleString():f==="usdb"?"$"+v.toFixed(1)+"B":"$"+Math.round(v)+"M";
+  const go=ts=>{if(!s)s=ts;const k=Math.min((ts-s)/1000,1);n.textContent=fmt(end*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(go)};requestAnimationFrame(go)}));
+
+/* ---------- helpers ---------- */
+function onSeen(node,fn){if(!("IntersectionObserver" in window)){fn();return}const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){fn();io.disconnect()}})},{threshold:.25});io.observe(node)}
+function tipFor(box){let t=box.querySelector(".tip");if(!t){t=document.createElement("div");t.className="tip";box.appendChild(t)}return t}
+function placeTip(t,box,x,y,html){const sv=box.querySelector("svg"),br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect();x+=sr.left-br.left;y+=sr.top-br.top;t.innerHTML=html;t.style.opacity=1;const bw=box.clientWidth,tw=t.offsetWidth;t.style.left=Math.max(0,Math.min(bw-tw,x-tw/2))+"px";t.style.top=Math.max(0,y-t.offsetHeight-12)+"px"}
+
+/* ---------- track record chart ---------- */
+const M=D.months.map(r=>({date:r[0],price:r[1],ret:r[2],spike:r[3],prob:r[4],prem:r[5],pay:r[6],over:r[7]}));
+const EP=D.events.map(e=>({...e,m:e.months}));
+const EVT={};EP.forEach(e=>Object.entries(e.m).forEach(([k,v])=>EVT[k]={ep:e,txt:v}));
+const H=D.hist.map(r=>({date:r[0],price:r[1],ret:r[2],spike:r[3]}));
+const PB={};M.forEach(r=>PB[r.date]=r.prob);
+let SEL=null;
+function drawTrack(th){
+  const box=$("#pchart");box.querySelectorAll(".sc").forEach(s=>s.remove());
+  const W=1000,HH=380,L=44,R=44,T=14,mid=190,B=26,n=H.length,svg=el("svg",{viewBox:`0 0 ${W} ${HH}`});
+  const x=i=>L+(W-L-R)*i/(n-1), idx=d=>H.findIndex(r=>r.date===d);
+  const pmax=Math.max(...H.map(r=>r.price))*1.05, yP=v=>T+(mid-T-14)*(1-v/pmax);
+  const yQ=v=>mid+10+(HH-B-mid-10)*(1-v);
+  const g=css("--grid");
+  if(SEL){const e=EP.find(e=>e.id===SEL);const i0=Math.max(0,idx(e.span[0])),i1=idx(e.span[1]);el("rect",{x:x(i0)-6,y:T-6,width:x(i1)-x(i0)+12,height:HH-B-T+6,fill:css("--oil-soft"),rx:6},svg)}
+  [0,50,100,150].forEach(v=>{if(v<=pmax){el("line",{x1:L,x2:W-R,y1:yP(v),y2:yP(v),stroke:g},svg);const t=el("text",{x:L-6,y:yP(v)+4,"text-anchor":"end","font-size":11,fill:css("--muted")},svg);t.textContent="$"+v}});
+  [0,.5,1].forEach(v=>{el("line",{x1:L,x2:W-R,y1:yQ(v),y2:yQ(v),stroke:g},svg);const t=el("text",{x:L-6,y:yQ(v)+4,"text-anchor":"end","font-size":11,fill:css("--muted")},svg);t.textContent=pct(v)});
+  H.forEach((r,i)=>{if(r.date.endsWith("-01")&&+r.date.slice(0,4)%2===0){const t=el("text",{x:x(i),y:HH-6,"text-anchor":"middle","font-size":11,fill:css("--muted")},svg);t.textContent=r.date.slice(0,4)}});
+  const i09=idx(M[0].date);el("rect",{x:L,y:yQ(1),width:x(i09)-L-4,height:yQ(0)-yQ(1),fill:css("--grid"),opacity:.6},svg);
+  const nt=el("text",{x:(L+x(i09))/2,y:yQ(.5)+4,"text-anchor":"middle","font-size":10,fill:css("--muted")},svg);nt.textContent="training only";
+  el("path",{d:H.map((r,i)=>(i?"L":"M")+x(i)+" "+yP(r.price)).join(""),fill:"none",stroke:css("--oil"),"stroke-width":2},svg);
+  const bw=(W-L-R)/n*.72;
+  H.forEach((r,i)=>{const p=PB[r.date];const inSel=!SEL||(EVT[r.date]&&EVT[r.date].ep.id===SEL);
+    if(p!==undefined){const warn=p>=th;let col=css("--muted"),op=.28;
+      if(r.spike&&warn){col=css("--good");op=1}else if(r.spike){col=css("--bad");op=1}else if(warn){op=.5}
+      el("rect",{x:x(i)-bw/2,y:yQ(p),width:bw,height:yQ(0)-yQ(p),fill:col,opacity:op,rx:1},svg)}
+    if(r.spike){const warn=p!==undefined&&p>=th;const col=p===undefined?css("--ink"):warn?css("--good"):css("--bad");
+      el("circle",{cx:x(i),cy:yP(r.price),r:SEL&&inSel?6:4,fill:col,stroke:css("--panel"),"stroke-width":1.5,opacity:inSel?1:.35},svg)}});
+  el("line",{x1:x(i09),x2:W-R,y1:yQ(th),y2:yQ(th),stroke:css("--ink"),"stroke-dasharray":"5 4","stroke-width":1.2},svg);
+  const lab=el("text",{x:W-R+4,y:yQ(th)+4,"font-size":11,fill:css("--ink")},svg);lab.textContent=th.toFixed(2);
+  const lb2=el("text",{x:L,y:mid+2,"font-size":11,fill:css("--muted")},svg);lb2.textContent="Model's spike probability";
+  const cur=el("line",{y1:T,y2:HH-B,stroke:css("--ink"),opacity:0},svg);
+  const hit=el("rect",{x:L,y:0,width:W-L-R,height:HH,fill:"transparent"},svg);
+  {const sc=document.createElement("div");sc.className="sc";sc.appendChild(svg);box.prepend(sc);sc.addEventListener("scroll",()=>{const t=box.querySelector(".tip");if(t)t.style.opacity=0})}const tip=tipFor(box);
+  const show=i=>{const r=H[i],b=svg.getBoundingClientRect(),p=PB[r.date],ev=EVT[r.date];cur.setAttribute("x1",x(i));cur.setAttribute("x2",x(i));cur.setAttribute("opacity",.3);
+    const warn=p!==undefined&&p>=th,verdict=r.spike?(p===undefined?"Spike":warn?"Spike, caught":"Spike, missed"):(p===undefined?"":warn?"Warning, no spike":"Quiet month");
+    placeTip(tip,box,x(i)*b.width/W,yP(r.price)*b.height/HH,`<b>${mname(r.date)}</b>${verdict?" · "+verdict:""}<br>WTI $${r.price.toFixed(2)} (${r.ret>0?"+":""}${r.ret.toFixed(1)}%)${p!==undefined?"<br>Model: "+pct(p):""}${ev?`<div class="ev"><b>${ev.ep.name}</b><br>${ev.txt}</div>`:r.spike?`<div class="ev">World-event note pending.</div>`:""}`)};
+  const move=ev=>{const b=svg.getBoundingClientRect(),cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-b.left,sx=cx*W/b.width;
+    let i=Math.max(0,Math.min(n-1,Math.round((sx-L)/(W-L-R)*(n-1))));
+    for(let k=1;k<=2;k++){if(H[i+k]&&H[i+k].spike&&!H[i].spike){i=i+k;break}if(H[i-k]&&H[i-k].spike&&!H[i].spike){i=i-k;break}}
+    show(i)};
+  hit.addEventListener("mousemove",move);hit.addEventListener("click",move);
+  hit.addEventListener("mouseleave",()=>{tip.style.opacity=0;cur.setAttribute("opacity",0)});
+  box._show=show;box._idx=idx;box._px=i=>x(i)*svg.getBoundingClientRect().width/W;
+  let tp=0,fp=0,fn=0;M.forEach(r=>{const w=r.prob>=th;if(r.spike&&w)tp++;else if(r.spike)fn++;else if(w)fp++});
+  $("#tstats").innerHTML=`<div><b>${tp} of ${tp+fn}</b><span>spikes caught since Jul 2009</span></div><div><b>${fn}</b><span>spikes missed</span></div><div><b>${fp}</b><span>false alarms</span></div><div><b>${tp+fp?pct(tp/(tp+fp)):"–"}</b><span>of warnings were spikes</span></div>`;
+}
+function drawEpisodes(){
+  const pend=H.filter(r=>r.spike&&!EVT[r.date]).map(r=>mname(r.date));
+  $("#eps").innerHTML=(pend.length?`<div class="ep" style="border-left-color:var(--muted);cursor:default"><span class="k">New since the last update</span><b>${pend.join(", ")}: note pending</b><span class="note">The model picked up ${pend.length>1?"these spikes":"this spike"} automatically. A short note on what drove ${pend.length>1?"them":"it"} will be added by hand.</span></div>`:"")+EP.map(e=>{const ks=Object.keys(e.m);return `<button class="ep${SEL===e.id?" on":""}" data-id="${e.id}"><span class="k">${ks.length} spike${ks.length>1?"s":""} · ${ks.map(mname).join(", ")}</span><b>${e.name}</b><span class="note">${e.sum}</span></button>`}).join("");
+}
+$("#eps")&&$("#eps").addEventListener("click",ev=>{const b=ev.target.closest(".ep");if(!b)return;SEL=SEL===b.dataset.id?null:b.dataset.id;drawEpisodes();drawTrack(+$("#th").value);
+  if(SEL){const e=EP.find(e=>e.id===SEL),box=$("#pchart");box.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{const i=box._idx(Object.keys(e.m)[0]),sc=box.querySelector(".sc");sc.scrollLeft=box._px(i)-sc.clientWidth/2;setTimeout(()=>box._show(i),60)},400)}});
+drawEpisodes();
+$("#th").addEventListener("input",e=>{$("#thv").textContent=(+e.target.value).toFixed(2);drawTrack(+e.target.value)});
+drawTrack(.45);
+
+/* ---------- hedge simulator ---------- */
+const WIN=[{name:"All months",start:"2009-07",end:D.data_through},...D.windows];
+let cur={share:.5,th:.45,w:0};
+$("#win").innerHTML=WIN.map((w,i)=>`<button data-i="${i}" class="${i?"":"on"}">${w.name}</button>`).join("");
+$("#win").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur.w=+b.dataset.i;$("#win").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));drawHedge()});
+$("#hs").addEventListener("input",e=>{cur.share=+e.target.value;$("#hsv").textContent=pct(cur.share);drawHedge()});
+$("#hth").addEventListener("input",e=>{cur.th=+e.target.value;$("#hthv").textContent=cur.th.toFixed(2);drawHedge()});
+function sim(rows,share,th){const k=share/.5;let o={model:{prem:0,pay:0,cov:0,worst:0,months:0},always:{prem:0,pay:0,cov:0,worst:0,months:0},never:{prem:0,pay:0,cov:0,worst:0,months:0},over:0,spikes:0,cumM:[],cumA:[]};
+  let cm=0,ca=0;rows.forEach(r=>{const w=r.prob>=th,pr=r.prem*k,py=r.pay*k;
+    o.always.prem+=pr;o.always.pay+=py;o.always.months++;ca+=pr-py;
+    if(w){o.model.prem+=pr;o.model.pay+=py;o.model.months++;cm+=pr-py}
+    if(r.spike){o.spikes++;o.over+=r.over;o.always.cov+=py;if(w)o.model.cov+=py}
+    o.never.worst=Math.max(o.never.worst,r.over);o.always.worst=Math.max(o.always.worst,r.over-py);o.model.worst=Math.max(o.model.worst,r.over-(w?py:0));
+    o.cumM.push(cm);o.cumA.push(ca)});return o}
+function drawHedge(){
+  const w=WIN[cur.w],rows=M.filter(r=>r.date>=w.start&&r.date<=w.end),o=sim(rows,cur.share,cur.th);
+  const card=(cls,title,s,desc)=>`<div class="card strat ${cls}"><div class="k">${title}</div><div class="big">${usdM(s.prem-s.pay)}</div><div class="note">${desc}</div><dl>
+    <dt>Months hedged</dt><dd>${s.months} of ${rows.length}</dd><dt>Premiums paid</dt><dd>${usdM(s.prem)}</dd><dt>Payouts received</dt><dd>${usdM(s.pay)}</dd>
+    <dt>Spike cost covered</dt><dd>${o.over?pct(s.cov/o.over):"–"}</dd><dt>Worst month, extra cost</dt><dd>${usdM(s.worst)}</dd></dl></div>`;
+  $("#strats").innerHTML=card("model","Model-guided",o.model,"net cost of protection")+card("always","Hedge every month",o.always,"net cost of protection")+card("never","Never hedge",o.never,"no premiums, no protection");
+  const box=$("#cchart");box.querySelectorAll(".sc").forEach(s=>s.remove());
+  const W=1000,H=240,L=56,R=16,T=10,B=24,n=rows.length,svg=el("svg",{viewBox:`0 0 ${W} ${H}`});
+  const all=[0,...o.cumM,...o.cumA],lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.08||10;
+  const x=i=>L+(W-L-R)*i/Math.max(n-1,1),y=v=>T+(H-T-B)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
+  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)||100)));const ticks=[];for(let v=Math.ceil((lo-pad)/step)*step;v<=hi+pad;v+=step)ticks.push(v);
+  (ticks.length>7?ticks.filter((_,i)=>i%2===0):ticks).forEach(v=>{el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:v===0?css("--muted"):css("--grid")},svg);const t=el("text",{x:L-6,y:y(v)+4,"text-anchor":"end","font-size":11,fill:css("--muted")},svg);t.textContent=usdM(v)});
+  rows.forEach((r,i)=>{if(r.spike)el("rect",{x:x(i)-2,y:T,width:4,height:H-T-B,fill:css("--bad"),opacity:.18},svg);
+    if(r.date.endsWith("-01")&&(n<40||+r.date.slice(0,4)%2===0)){const t=el("text",{x:x(i),y:H-6,"text-anchor":"middle","font-size":11,fill:css("--muted")},svg);t.textContent=r.date.slice(0,4)}});
+  el("path",{d:o.cumA.map((v,i)=>(i?"L":"M")+x(i)+" "+y(v)).join(""),fill:"none",stroke:css("--navy"),"stroke-width":2.2},svg);
+  el("path",{d:o.cumM.map((v,i)=>(i?"L":"M")+x(i)+" "+y(v)).join(""),fill:"none",stroke:css("--oil"),"stroke-width":2.6},svg);
+  const cur2=el("line",{y1:T,y2:H-B,stroke:css("--ink"),opacity:0},svg);
+  const hit=el("rect",{x:L,y:0,width:W-L-R,height:H,fill:"transparent"},svg);{const sc=document.createElement("div");sc.className="sc";sc.appendChild(svg);box.prepend(sc);sc.addEventListener("scroll",()=>{const t=box.querySelector(".tip");if(t)t.style.opacity=0})}const tip=tipFor(box);
+  const move=ev=>{const b=svg.getBoundingClientRect(),sx=((ev.touches?ev.touches[0].clientX:ev.clientX)-b.left)*W/b.width;const i=Math.max(0,Math.min(n-1,Math.round((sx-L)/(W-L-R)*(n-1)))),r=rows[i];
+    cur2.setAttribute("x1",x(i));cur2.setAttribute("x2",x(i));cur2.setAttribute("opacity",.3);
+    placeTip(tip,box,x(i)*b.width/W,y(Math.max(o.cumM[i],o.cumA[i]))*b.height/H,`<b>${mname(r.date)}</b>${r.spike?" · spike":""}${r.prob>=cur.th?" · warning":""}<br>Model-guided: ${usdM(o.cumM[i])}<br>Every month: ${usdM(o.cumA[i])}`)};
+  hit.addEventListener("mousemove",move);hit.addEventListener("click",move);hit.addEventListener("mouseleave",()=>{tip.style.opacity=0;cur2.setAttribute("opacity",0)});
+}
+drawHedge();
+const O=D.overall;
+$("#hov").textContent=O.status;$("#hov").className="pill "+O.status;
+$("#wtab tbody").innerHTML=D.windows.map(w=>`<tr><td>${w.name}<div class="note">${mname(w.start)} to ${mname(w.end)}</div></td><td><span class="pill ${w.status}">${w.status}</span></td><td class="n">${w.spikes_warned} of ${w.spikes}</td><td class="n">${pct(w.cover_share_model)}</td><td class="n">${usdM(w.net_model)}</td><td class="n">${usdM(w.net_always)}</td><td class="n">${usdM(w.worst_month_never)} → ${usdM(w.worst_month_model)}</td></tr>`).join("");
+{const yrs=Math.round(O.months/12),np=D.windows.filter(w=>w.status==="PASS").length,weak=D.windows.filter(w=>w.cover_share_model!==null&&w.cover_share_model<0.4);
+$("#hsum").innerHTML=`<b>The result.</b> Across all ${O.months} months, the model-guided hedge collected ${pct(O.covered_model/O.covered_always)} of the spike protection that hedging every month would have bought, for ${pct(O.premium_model/O.premium_always)} of the premiums. Its net cost was ${usdM(O.net_model)} over ${yrs} years against ${usdM(O.net_always)} for hedging every month, and it cut the worst single month from ${usdM(O.worst_month_never)} to ${usdM(O.worst_month_model)}. It passed in ${np} of ${D.windows.length} stress windows.${weak.length?` The weak spots: in ${weak.map(w=>w.label).join(" and ")} it covered only about a third of spike costs, because some spikes came after quiet months.`:""}`;}
+
+$("#headline").innerHTML=`The headline test window (July 2021 to ${mlong(D.data_through)}) caught <b>${D.test.tp} of ${D.test.tp+D.test.fn}</b> spikes at the 0.45 line, with an AUC of ${D.test.auc.toFixed(2)} (1.0 is perfect ranking, 0.5 is a coin flip). Earlier years were trained on less history, so treat them as a tougher test.`;
+$("#nspk").textContent=D.n_spikes;$("#thru2").textContent=mlong(D.data_through);
+$("#robdate").textContent=`Robustness audit last run on data through ${mlong(D.robust_through)}. It is rerun by hand with python/stress_tests.py.`;
+/* ---------- robustness ---------- */
+const ROB=[
+ [1,"Beats simple rules of thumb","Ranks risky months better than any single signal used alone. AUC 0.81 against 0.71 for the best one-signal rule."],
+ [2,"Not a lucky pattern","When the momentum signal is replaced by random noise 200 times, the real model wins 199 times. With only six spikes in the test window, that is strong evidence, not proof."],
+ [3,"No single crisis carries it","Retrained without each spike-heavy era in turn, it holds in three of four. Without 2015 to 2016 it still ranks months well but its probabilities fall below the warning line."],
+ [4,"Works across spike definitions","Holds when a spike is defined as an 8%, 10% or 12% jump. It is weaker for rare 15% jumps."],
+ [5,"Settings were not tuned to flatter it","Results stay steady across nine combinations of spike weighting and warning line."],
+ [6,"Every signal pulls its weight","Oil volatility matters most. The dollar index adds little, so a future version could drop it."],
+ [7,"Survives data revisions","Nudging every input by about 3% in 100 trials flipped none of the spike calls."]];
+$("#rob").innerHTML=ROB.map(([id,t,txt])=>{const st=D.tests[id];return `<div class="card check"><span class="pill ${st}">${st}</span><div><h3>${t}</h3><p class="note" style="margin:0">${txt}</p></div></div>`}).join("");
+
+/* ---------- nav + reveal ---------- */
+document.querySelectorAll(".reveal").forEach(n=>onSeen(n,()=>n.classList.add("in")));
+const links=[...document.querySelectorAll("nav a.l")],secs=links.map(a=>$(a.getAttribute("href")));
+addEventListener("scroll",()=>{let k=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)k=i});links.forEach((a,i)=>a.classList.toggle("on",i===k))},{passive:true});
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{drawTrack(+$("#th").value);drawHedge()},150)});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>location.reload());
+</script>
+</body>
+</html>

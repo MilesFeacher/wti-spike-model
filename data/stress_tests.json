@@ -1,0 +1,386 @@
+{
+ "generated": "2026-12-21T17:50Z",
+ "data_through": "2026-11",
+ "tests": [
+  {
+   "id": 1,
+   "title": "Does it beat simple rules of thumb?",
+   "short": "Simple-rule benchmark",
+   "status": "PASS",
+   "headline": "AUC 0.81 vs 0.71",
+   "plain": "The updated model ranks risky months better than any single-signal rule. The closest rule, ranking months by last month's WTI change, scores 0.71 against the model's 0.81.",
+   "rule": "PASS if the updated model's AUC beats the best rule by 0.05 or more; CAUTION if it wins by less; FAIL if a rule ties or wins.",
+   "rows": [
+    {
+     "name": "Coin flip (base rate)",
+     "auc": 0.5
+    },
+    {
+     "name": "Last month's WTI change",
+     "auc": 0.709
+    },
+    {
+     "name": "Last month's oil volatility (OVX)",
+     "auc": 0.681
+    },
+    {
+     "name": "Last month's geopolitical risk",
+     "auc": 0.367
+    },
+    {
+     "name": "Original model",
+     "auc": 0.726
+    },
+    {
+     "name": "Updated model",
+     "auc": 0.8136
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Could the improvement be luck?",
+   "short": "Permutation and bootstrap",
+   "status": "CAUTION",
+   "headline": "p = 0.005",
+   "plain": "When last month's WTI change is shuffled into random noise 200 times, a gain as large as ours shows up in 1 of 200 runs. Resampling the test months, the AUC gain is positive in 90% of draws (90% range -0.03 to +0.21). With six test spikes, that is encouraging but not proof.",
+   "rule": "PASS if p < 0.05 and the 90% bootstrap range sits above zero; CAUTION if p < 0.20 or the gain is positive in over 80% of draws; FAIL otherwise.",
+   "stats": {
+    "observed_gain": 0.088,
+    "p_value": 0.005,
+    "boot_lo": -0.027,
+    "boot_hi": 0.212,
+    "share_positive": 0.901,
+    "n_perm": 200,
+    "n_boot": 2000
+   }
+  },
+  {
+   "id": 3,
+   "title": "Does one crisis carry the result?",
+   "short": "Leave-one-era-out",
+   "status": "CAUTION",
+   "headline": "3 / 4 eras hold",
+   "plain": "We retrained without each spike-heavy period in turn. The updated model stayed ahead in 3 of 4 cases. Without the 2015-16 glut recovery it still ranked months better (AUC 0.74 vs 0.62) but caught 0 spikes to the original's 1, because its probabilities fell below the warning line.",
+   "rule": "PASS if the updated model beats the original (higher AUC, at least as many spikes caught) with every era removed; CAUTION if one era breaks it; FAIL if two or more do.",
+   "rows": [
+    {
+     "era": "2008 run-up and crash",
+     "spikes_removed": 3,
+     "auc_base": 0.709,
+     "auc_new": 0.8192,
+     "caught_base": 4,
+     "caught_new": 5,
+     "fp_new": 20,
+     "holds": true
+    },
+    {
+     "era": "2009 rebound",
+     "spikes_removed": 4,
+     "auc_base": 0.7119,
+     "auc_new": 0.8136,
+     "caught_base": 2,
+     "caught_new": 5,
+     "fp_new": 15,
+     "holds": true
+    },
+    {
+     "era": "2015-16 glut recovery",
+     "spikes_removed": 5,
+     "auc_base": 0.6158,
+     "auc_new": 0.7401,
+     "caught_base": 1,
+     "caught_new": 0,
+     "fp_new": 9,
+     "holds": false
+    },
+    {
+     "era": "2020-21 pandemic",
+     "spikes_removed": 5,
+     "auc_base": 0.7119,
+     "auc_new": 0.8164,
+     "caught_base": 4,
+     "caught_new": 4,
+     "fp_new": 19,
+     "holds": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Is 10% a lucky cut-off?",
+   "short": "Spike-definition sensitivity",
+   "status": "CAUTION",
+   "headline": "3 / 4 definitions",
+   "plain": "We redefined a spike as an 8, 10, 12 or 15% jump and refit everything. The updated model ranked months better in 3 of 4 definitions. At 15% it ranked months slightly worse (AUC 0.64 vs 0.70), though it still caught 1 of 4 to the original's 0.",
+   "rule": "PASS if the updated model has the higher AUC under every definition; CAUTION if one fails; FAIL if two or more do.",
+   "rows": [
+    {
+     "spike_pct": 8,
+     "test_spikes": 12,
+     "auc_base": 0.555,
+     "auc_new": 0.6226,
+     "caught_base": 11,
+     "caught_new": 11,
+     "fp_base": 53,
+     "fp_new": 38,
+     "wins": true
+    },
+    {
+     "spike_pct": 10,
+     "test_spikes": 6,
+     "auc_base": 0.726,
+     "auc_new": 0.8136,
+     "caught_base": 2,
+     "caught_new": 5,
+     "fp_base": 18,
+     "fp_new": 17,
+     "wins": true
+    },
+    {
+     "spike_pct": 12,
+     "test_spikes": 5,
+     "auc_base": 0.6767,
+     "auc_new": 0.7433,
+     "caught_base": 1,
+     "caught_new": 2,
+     "fp_base": 15,
+     "fp_new": 13,
+     "wins": true
+    },
+    {
+     "spike_pct": 15,
+     "test_spikes": 4,
+     "auc_base": 0.7008,
+     "auc_new": 0.6434,
+     "caught_base": 0,
+     "caught_new": 1,
+     "fp_base": 10,
+     "fp_new": 8,
+     "wins": false
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Did we tune the settings to flatter it?",
+   "short": "Weight x threshold matrix",
+   "status": "PASS",
+   "headline": "Better in 7 / 9",
+   "plain": "Across nine combinations of spike weight (4, 8, 12) and warning line (0.40, 0.45, 0.50), the updated model caught more spikes, or the same spikes with fewer false alarms, in 7. It caught fewer in 0.",
+   "rule": "PASS if the updated model is never worse and is better in at least 7 of 9 cells; CAUTION if never worse; FAIL if worse anywhere.",
+   "rows": [
+    {
+     "weight": 4,
+     "threshold": 0.4,
+     "caught_base": 1,
+     "caught_new": 2,
+     "fp_base": 9,
+     "fp_new": 5,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    },
+    {
+     "weight": 4,
+     "threshold": 0.45,
+     "caught_base": 1,
+     "caught_new": 1,
+     "fp_base": 5,
+     "fp_new": 5,
+     "spikes": 6,
+     "better": false,
+     "worse": false
+    },
+    {
+     "weight": 4,
+     "threshold": 0.5,
+     "caught_base": 0,
+     "caught_new": 0,
+     "fp_base": 2,
+     "fp_new": 4,
+     "spikes": 6,
+     "better": false,
+     "worse": false
+    },
+    {
+     "weight": 8,
+     "threshold": 0.4,
+     "caught_base": 5,
+     "caught_new": 5,
+     "fp_base": 22,
+     "fp_new": 21,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    },
+    {
+     "weight": 8,
+     "threshold": 0.45,
+     "caught_base": 2,
+     "caught_new": 5,
+     "fp_base": 18,
+     "fp_new": 17,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    },
+    {
+     "weight": 8,
+     "threshold": 0.5,
+     "caught_base": 1,
+     "caught_new": 4,
+     "fp_base": 16,
+     "fp_new": 13,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    },
+    {
+     "weight": 12,
+     "threshold": 0.4,
+     "caught_base": 6,
+     "caught_new": 6,
+     "fp_base": 32,
+     "fp_new": 28,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    },
+    {
+     "weight": 12,
+     "threshold": 0.45,
+     "caught_base": 5,
+     "caught_new": 6,
+     "fp_base": 24,
+     "fp_new": 25,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    },
+    {
+     "weight": 12,
+     "threshold": 0.5,
+     "caught_base": 5,
+     "caught_new": 5,
+     "fp_base": 21,
+     "fp_new": 19,
+     "spikes": 6,
+     "better": true,
+     "worse": false
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Is every signal pulling its weight?",
+   "short": "Drop-one-predictor test",
+   "status": "CAUTION",
+   "headline": "1 dead weight",
+   "plain": "Removing the dollar index made the model no worse, so it is not earning its place. Removing oil volatility hurt the most (AUC -0.23).",
+   "rule": "PASS if removing any predictor makes the model worse; CAUTION if one predictor is dead weight; FAIL if two or more are.",
+   "rows": [
+    {
+     "predictor": "OVXCLS",
+     "auc_without": 0.5819,
+     "caught_without": 4,
+     "fp_without": 30,
+     "auc_change": -0.232,
+     "dead_weight": false
+    },
+    {
+     "predictor": "DXY",
+     "auc_without": 0.8305,
+     "caught_without": 5,
+     "fp_without": 15,
+     "auc_change": 0.017,
+     "dead_weight": true
+    },
+    {
+     "predictor": "GPRH",
+     "auc_without": 0.7797,
+     "caught_without": 5,
+     "fp_without": 24,
+     "auc_change": -0.034,
+     "dead_weight": false
+    },
+    {
+     "predictor": "wti_ret",
+     "auc_without": 0.726,
+     "caught_without": 2,
+     "fp_without": 18,
+     "auc_change": -0.088,
+     "dead_weight": false
+    }
+   ],
+   "full": {
+    "tp": 5,
+    "fp": 17,
+    "fn": 1,
+    "tn": 42,
+    "recall": 0.8333,
+    "precision": 0.2273,
+    "auc": 0.8136
+   }
+  },
+  {
+   "id": 7,
+   "title": "Would small data revisions flip the calls?",
+   "short": "Data-revision jitter",
+   "status": "PASS",
+   "headline": "0 / 6 spikes fragile",
+   "plain": "FRED and the GPR index revise past values. Across 100 trials nudging every input by about 3%, the model caught between 4 and 5 of the 6 test spikes (5th to 95th percentile). No spike call flipped in more than a quarter of trials.",
+   "rule": "PASS if no test spike's call flips in 25% or more of trials; CAUTION if one or two do; FAIL if three or more do.",
+   "rows": [
+    {
+     "date": "2021-10",
+     "base_prob": 0.472,
+     "base_call": "caught",
+     "flip_pct": 8.0
+    },
+    {
+     "date": "2022-01",
+     "base_prob": 0.529,
+     "base_call": "caught",
+     "flip_pct": 0.0
+    },
+    {
+     "date": "2022-02",
+     "base_prob": 0.659,
+     "base_call": "caught",
+     "flip_pct": 0.0
+    },
+    {
+     "date": "2022-03",
+     "base_prob": 0.602,
+     "base_call": "caught",
+     "flip_pct": 0.0
+    },
+    {
+     "date": "2026-03",
+     "base_prob": 0.559,
+     "base_call": "caught",
+     "flip_pct": 0.0
+    },
+    {
+     "date": "2026-09",
+     "base_prob": 0.37,
+     "base_call": "missed",
+     "flip_pct": 0.0
+    }
+   ],
+   "stats": {
+    "auc_p5": 0.797,
+    "auc_p95": 0.828,
+    "caught_p5": 4.0,
+    "caught_p95": 5.0,
+    "n_trials": 100
+   }
+  }
+ ],
+ "summary": {
+  "pass": 3,
+  "caution": 4,
+  "fail": 0
+ }
+}

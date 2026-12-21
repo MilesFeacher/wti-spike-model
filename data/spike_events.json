@@ -1,0 +1,119 @@
+{
+ "_how_to_edit": "Each episode groups spike months. To add a note for a new spike, add \"YYYY-MM\": \"one sentence\" to an episode's months (and widen its span), or add a new episode.",
+ "episodes": [
+  {
+   "id": "boom",
+   "name": "2007–08 commodity boom",
+   "span": [
+    "2007-07",
+    "2008-07"
+   ],
+   "sum": "A sliding dollar, Federal Reserve rate cuts during the credit crisis and strong demand from China and other emerging markets carried crude toward its July 2008 record near $147.",
+   "months": {
+    "2007-09": "The Fed makes its first rate cut of the credit crisis and the dollar slides.",
+    "2008-03": "Bear Stearns collapses, investors crowd into commodities and oil tops $100.",
+    "2008-05": "Tight supply and emerging-market demand drive the final run toward record highs."
+   }
+  },
+  {
+   "id": "gfc",
+   "name": "2009 rebound from the financial crisis",
+   "span": [
+    "2009-02",
+    "2009-08"
+   ],
+   "sum": "After crashing from $147 to the $30s, crude recovered as OPEC's record output cuts took hold, stimulus spending revived demand and China restocked.",
+   "months": {
+    "2009-03": "OPEC's deep output cuts start to bite as markets look past the worst of the crisis.",
+    "2009-05": "Stimulus and Chinese buying lift demand expectations.",
+    "2009-06": "The recovery rally continues as recession fears ease.",
+    "2009-08": "Signs of economic recovery keep the rebound going."
+   }
+  },
+  {
+   "id": "arab",
+   "name": "2011 Arab Spring and Cushing relief",
+   "span": [
+    "2011-02",
+    "2011-11"
+   ],
+   "sum": "Unrest across the Middle East and North Africa cut Libyan supply, and later in the year a pipeline plan eased the glut that had held WTI below other crudes.",
+   "months": {
+    "2011-03": "Civil war in Libya halts most of its oil exports as protests spread across the region.",
+    "2011-11": "A plan to reverse the Seaway pipeline promises to drain the Cushing glut, lifting WTI, as tensions with Iran rise."
+   }
+  },
+  {
+   "id": "glut",
+   "name": "2015–16 recovery from the oil glut",
+   "span": [
+    "2015-03",
+    "2016-12"
+   ],
+   "sum": "After the 2014 crash, crude rebounded in bursts as US drilling slowed, supply outages hit, and OPEC and Russia agreed to cut output for the first time in years.",
+   "months": {
+    "2015-04": "Falling US rig counts signal that shale output may slow.",
+    "2016-03": "A rebound from February's 13-year low as Saudi Arabia, Russia and others discuss freezing output.",
+    "2016-05": "Wildfires near Fort McMurray cut Canadian oil sands output, and militant attacks hit Nigerian supply.",
+    "2016-10": "OPEC agrees in Algiers to its first output cut in eight years.",
+    "2016-12": "OPEC and Russia-led producers sign the first joint OPEC+ cut."
+   }
+  },
+  {
+   "id": "opec18",
+   "name": "2018 OPEC+ cuts drain the glut",
+   "span": [
+    "2017-12",
+    "2018-01"
+   ],
+   "sum": "OPEC+ output cuts worked through surplus inventories while strong global growth lifted demand.",
+   "months": {
+    "2018-01": "Inventories fall back toward normal as OPEC+ cuts and global growth tighten the market."
+   }
+  },
+  {
+   "id": "covid",
+   "name": "2020–21 pandemic rebound",
+   "span": [
+    "2020-05",
+    "2021-10"
+   ],
+   "sum": "After demand collapsed in spring 2020 and WTI briefly went negative, record OPEC+ cuts, reopening economies, vaccines and a global energy crunch drove a long recovery.",
+   "months": {
+    "2020-05": "After April's plunge below zero, OPEC+ starts a record cut of nearly 10 million barrels a day and lockdowns begin to ease.",
+    "2020-06": "Demand returns as economies reopen.",
+    "2020-12": "The first COVID-19 vaccines are approved, lifting demand hopes.",
+    "2021-01": "Saudi Arabia pledges an extra voluntary cut of 1 million barrels a day.",
+    "2021-02": "Winter Storm Uri freezes Texas oil fields.",
+    "2021-10": "A global energy crunch: gas shortages in Europe and Asia push buyers toward oil."
+   }
+  },
+  {
+   "id": "ukr",
+   "name": "2022 Russia-Ukraine war",
+   "span": [
+    "2022-01",
+    "2022-03"
+   ],
+   "sum": "Russia's buildup and invasion of Ukraine, followed by sanctions and buyers turning away from Russian oil, threatened one of the world's largest exporters.",
+   "months": {
+    "2022-01": "Russian troops mass on Ukraine's border while global inventories run low.",
+    "2022-02": "Russia invades Ukraine on February 24.",
+    "2022-03": "Sanctions and boycotts of Russian oil; WTI briefly tops $120."
+   }
+  },
+  {
+   "id": "iran",
+   "name": "2026 Iran war and the Strait of Hormuz",
+   "span": [
+    "2026-03",
+    "2026-09"
+   ],
+   "sum": "US and Israeli strikes on Iran on February 28 led to the effective closure of the Strait of Hormuz, the route for about a fifth of world oil supply. Fighting flared again in September.",
+   "months": {
+    "2026-03": "The Strait of Hormuz is effectively closed and energy sites are attacked; oil posts its biggest monthly gain on record.",
+    "2026-09": "US-Iran fighting resumes, with tanker attacks near Hormuz and Houthi strikes on Saudi energy sites. WTI tops $100 for the first time since May."
+   }
+  }
+ ]
+}

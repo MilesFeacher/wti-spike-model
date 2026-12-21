@@ -1,0 +1,73 @@
+# Refreshes the data, rebuilds the site and deploys it to GitHub Pages.
+# Runs on the 6th of every month (after FRED posts the prior month's
+# averages), on every push to main, and on demand from the Actions tab.
+#
+# One-time setup:
+#   1. Settings > Secrets and variables > Actions > New repository secret
+#      Name: FRED_API_KEY   Value: your free key from fred.stlouisfed.org
+#   2. Settings > Pages > Build and deployment > Source: GitHub Actions
+
+name: Monthly refresh
+
+on:
+  schedule:
+    - cron: "17 14 6 * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Pull latest data
+        # Only on the monthly schedule or a manual run, not on ordinary pushes.
+        if: github.event_name != 'push'
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python python/fetch_data.py
+
+      - name: Rebuild the model and site
+        run: python python/build_site.py
+
+      - name: Save the update to the repo
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data index.html
+          if git diff --cached --quiet; then
+            echo "No new data this month."
+          else
+            git commit -m "Monthly refresh: data through $(tail -n 1 data/wti_spike_dataset.csv | cut -d, -f1)"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
