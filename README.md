@@ -4,7 +4,7 @@ A monthly early-warning model for WTI crude oil price spikes, built for airline 
 
 Built by The Refiners (Miles Feacher, with J'Lyn Bryant and Derrick Day) for ITEC-620 at American University's Kogod School of Business, with Delta Air Lines' fuel hedging as the use case. Refreshes itself monthly; first built with data through November 2026.
 
-**Live site:** `https://<your-github-username>.github.io/<repo-name>/`
+**Live site:** https://milesfeacher.github.io/wti-spike-model/
 
 ## Results at a glance
 
